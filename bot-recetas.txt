@@ -1,0 +1,67 @@
+import requests
+import os
+from extractor_recetas import obtener_recetas
+
+ACCESS_TOKEN = os.getenv("ACCESS_TOKEN")
+PAGE_ID = os.getenv("PAGE_ID")
+
+def publicar(mensaje):
+    url = f"https://graph.facebook.com/{PAGE_ID}/feed"
+    payload = {
+        "message": mensaje,
+        "access_token": ACCESS_TOKEN
+    }
+    requests.post(url, data=payload)
+
+def run_bot():
+    print("🍳 Buscando recetas...")
+    recetas = obtener_recetas()
+
+    for receta in recetas[:2]:
+        mensaje = f"""
+{receta['tipo']}
+
+🍽️ {receta['titulo']}
+
+👉 Ver receta:
+{receta['link']}
+
+💡 Fácil, rica y económica
+"""
+        publicar(mensaje)
+
+if __name__ == "__main__":
+    run_bot()
+import requests
+from bs4 import BeautifulSoup
+import random
+
+def obtener_recetas():
+    recetas = []
+
+    url = "https://www.recetasgratis.net/Recetas-de-cocina-barata-listado_receta-1.html"
+    response = requests.get(url)
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    for item in soup.select(".resultado"):
+        titulo = item.select_one("a").text.strip()
+        link = item.select_one("a")["href"]
+
+        recetas.append({
+            "titulo": titulo,
+            "link": link,
+            "tipo": "🌎 Receta del mundo"
+        })
+
+    palabras_arg = ["milanesa", "empanada", "guiso", "tarta", "locro"]
+
+    for r in recetas:
+        if any(p in r["titulo"].lower() for p in palabras_arg):
+            r["tipo"] = "🇦🇷 Receta argentina"
+
+    return random.sample(recetas, 5)
+from bot_recetas import run_bot
+
+run_bot()
+requests
+beautifulsoup4
